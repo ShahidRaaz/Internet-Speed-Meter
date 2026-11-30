@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Internet Speed Meter"
            Manufacturer="ShahidRaaz"
-           Version="1.1.1"
+           Version="1.1.2"
            UpgradeCode="4E858249-B2C3-4B82-9BE6-9BD3D09F1E28"
            Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />

@@ -23,11 +23,6 @@ namespace InternetSpeedMeter
         private bool _lastUpActive = false;
         private bool _isLightTheme = false;
 
-        // Drag state
-        private Point _dragStartPoint;
-        private bool _isDragging = false;
-        private bool _hasDragged = false;
-
         // Session cumulative & persistent daily/monthly usage tracker
         private long _totalDownBytes = 0;
         private long _totalUpBytes = 0;
@@ -417,44 +412,8 @@ namespace InternetSpeedMeter
             return $"{bytesPerSec / (1024.0 * 1024.0 * 1024.0):0.00} GB/s";
         }
 
-        private void MainBadge_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            _dragStartPoint = e.GetPosition(this);
-            _isDragging = false;
-            _hasDragged = false;
-        }
-
-        private void MainBadge_PreviewMouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton == MouseButtonState.Pressed && !_isDragging)
-            {
-                Point current = e.GetPosition(this);
-                if (Math.Abs(current.X - _dragStartPoint.X) > 4 || Math.Abs(current.Y - _dragStartPoint.Y) > 4)
-                {
-                    _isDragging = true;
-                    _hasDragged = true;
-                    _isCustomPositioned = true;
-                    try
-                    {
-                        this.DragMove();
-                    }
-                    catch { }
-                    finally
-                    {
-                        _isDragging = false;
-                    }
-                }
-            }
-        }
-
         private void MainBadge_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (_hasDragged)
-            {
-                _hasDragged = false;
-                return;
-            }
-
             OpenOrToggleSettings();
         }
 
@@ -479,7 +438,7 @@ namespace InternetSpeedMeter
             _settingsWindow = new SettingsWindow(_isLightTheme, _totalDownBytes, _totalUpBytes, alignment, connLabel, _usageTracker);
 
             double targetLeft = this.Left;
-            double anchorBottom = this.Top - 8;
+            double anchorBottom = this.Top - 16;
 
             double screenWidth = SystemParameters.PrimaryScreenWidth;
             if (targetLeft + _settingsWindow.Width > screenWidth - 10)

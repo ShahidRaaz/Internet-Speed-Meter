@@ -20,10 +20,7 @@ namespace InternetSpeedMeter
         private double _cachedTrayWidth = -1;
         private DateTime _lastTrayMeasureTime = DateTime.MinValue;
         private DateTime _lastAlignmentCheckTime = DateTime.MinValue;
-        private DateTime _cursorLeftTaskbarTime = DateTime.MinValue;
         private DateTime _taskbarShownTime = DateTime.MinValue;
-        private bool _isAutoHideEnabled = false;
-        private bool _isCustomPositioned = false;
 
         private IntPtr _hwnd = IntPtr.Zero;
         private IntPtr _taskbarHwnd = IntPtr.Zero;
@@ -471,8 +468,6 @@ namespace InternetSpeedMeter
 
         private void UpdateTaskbarPositionAndVisibility()
         {
-            if (_isDragging) return;
-
             if (_taskbarHwnd == IntPtr.Zero || !IsWindow(_taskbarHwnd))
             {
                 _taskbarHwnd = FindWindow("Shell_TrayWnd", null);
@@ -510,6 +505,7 @@ namespace InternetSpeedMeter
                 double expectedTaskbarHeight = defaultTaskbarHeightDIP * dpiScaleY;
                 int restingPhysicalTop = (int)Math.Round(monitorBottom - expectedTaskbarHeight);
 
+                // Lock Y position to centered taskbar resting position (no vertical movement)
                 double restingTopDIP = screenHeightDIP - defaultTaskbarHeightDIP;
                 this.Top = restingTopDIP + (defaultTaskbarHeightDIP - this.Height) / 2;
 
@@ -519,44 +515,14 @@ namespace InternetSpeedMeter
                     effectiveTop = Math.Max(effectiveTop, dwmRect.Top);
                 }
 
-                bool isTaskbarHidden = (effectiveTop > restingPhysicalTop + 1) || (taskbarHeight < (int)expectedTaskbarHeight - 1);
+                // 3 clear cases:
+                // 1. Fullscreen (no taskbar)
+                // 2. Auto-hide taskbar (taskbar not at full resting height/position)
+                // 3. Full taskbar (visible at resting position)
                 bool isFullscreen = IsFullscreenAppActive();
-                bool isPopupOrSettingsOpen =
-                    (TaskbarContextMenu != null && TaskbarContextMenu.IsOpen) ||
-                    (_settingsWindow != null && _settingsWindow.IsLoaded && !_settingsWindow.IsClosing);
+                bool isTaskbarHidden = (effectiveTop > restingPhysicalTop + 1) || (taskbarHeight < (int)expectedTaskbarHeight - 1);
 
-                if (_isAutoHideEnabled && !isFullscreen && GetCursorPos(out POINT cursorPt))
-                {
-                    if (isPopupOrSettingsOpen)
-                    {
-                        _cursorLeftTaskbarTime = DateTime.MinValue;
-                        isTaskbarHidden = false;
-                    }
-                    else if (cursorPt.Y >= restingPhysicalTop - 2)
-                    {
-                        _cursorLeftTaskbarTime = DateTime.MinValue;
-                    }
-                    else if (!isTaskbarHidden)
-                    {
-                        // Cursor is above the taskbar; Win11 DirectComposition takes ~250ms before updating GetWindowRect.
-                        // Hide promptly once cursor leaves and taskbar isn't focused.
-                        IntPtr fgHwnd = GetForegroundWindow();
-                        bool isTaskbarFocused = fgHwnd == _taskbarHwnd || fgHwnd == _hwnd;
-                        if (!isTaskbarFocused)
-                        {
-                            if (_cursorLeftTaskbarTime == DateTime.MinValue)
-                            {
-                                _cursorLeftTaskbarTime = DateTime.UtcNow;
-                            }
-                            if ((DateTime.UtcNow - _cursorLeftTaskbarTime).TotalMilliseconds >= 120)
-                            {
-                                isTaskbarHidden = true;
-                            }
-                        }
-                    }
-                }
-
-                if (isTaskbarHidden || isFullscreen)
+                if (isFullscreen || isTaskbarHidden)
                 {
                     _taskbarShownTime = DateTime.MinValue;
                     if (_hwnd != IntPtr.Zero) ShowWindow(_hwnd, SW_HIDE);
@@ -577,26 +543,22 @@ namespace InternetSpeedMeter
                     }
                     return;
                 }
-                else
-                {
-                    if (this.Visibility != Visibility.Visible)
-                    {
-                        if (_isAutoHideEnabled && !isPopupOrSettingsOpen)
-                        {
-                            if (_taskbarShownTime == DateTime.MinValue)
-                            {
-                                _taskbarShownTime = DateTime.UtcNow;
-                                return;
-                            }
-                            if ((DateTime.UtcNow - _taskbarShownTime).TotalMilliseconds < 200)
-                            {
-                                return;
-                            }
-                        }
 
-                        this.Opacity = 1.0;
-                        this.Visibility = Visibility.Visible;
+                // Full taskbar visible: wait briefly so taskbar animation finishes before showing
+                if (this.Visibility != Visibility.Visible)
+                {
+                    if (_taskbarShownTime == DateTime.MinValue)
+                    {
+                        _taskbarShownTime = DateTime.UtcNow;
+                        return;
                     }
+                    if ((DateTime.UtcNow - _taskbarShownTime).TotalMilliseconds < 250)
+                    {
+                        return;
+                    }
+
+                    this.Opacity = 1.0;
+                    this.Visibility = Visibility.Visible;
                 }
             }
             else
@@ -616,7 +578,6 @@ namespace InternetSpeedMeter
             if (_currentAlignment < 0 || (now - _lastAlignmentCheckTime).TotalMilliseconds >= 250)
             {
                 _lastAlignmentCheckTime = now;
-                _isAutoHideEnabled = CheckTaskbarAutoHideState();
                 int alignment = GetTaskbarAlignment();
                 bool widgetsEnabled = IsWidgetsEnabled();
 
@@ -624,13 +585,9 @@ namespace InternetSpeedMeter
                 {
                     _currentAlignment = alignment;
                     _lastWidgetsEnabled = widgetsEnabled;
-                    _isCustomPositioned = false;
                 }
 
-                if (!_isCustomPositioned)
-                {
-                    ApplyAlignmentPosition(screenWidthDIP, dpiScaleX);
-                }
+                ApplyAlignmentPosition(screenWidthDIP, dpiScaleX);
             }
 
             EnsureTopmost();
