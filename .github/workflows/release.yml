@@ -29,12 +29,13 @@ jobs:
 
       - name: Install WiX Toolset
         run: |
-          dotnet tool install --global wix
+          dotnet tool install --global wix --version 4.0.5
 
       - name: Build MSI Installer
+        shell: pwsh
         run: |
-          mkdir dist
-          wix build installer.wxs -o ./dist/InternetSpeedMeter-Setup.msi
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          wix build installer.wxs -arch x64 -o ./dist/InternetSpeedMeter-Setup.msi
 
       - name: Package Release Assets
         shell: pwsh
