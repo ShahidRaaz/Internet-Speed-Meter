@@ -23,7 +23,7 @@ echo  3. Press Ctrl + S to see your widget reload automatically!
 echo ----------------------------------------------------------
 echo.
 
-dotnet watch --no-hot-reload run
+dotnet watch --project "%~dp0InternetSpeedMeter.csproj" --no-hot-reload run
 
 if %ERRORLEVEL% neq 0 (
     echo.

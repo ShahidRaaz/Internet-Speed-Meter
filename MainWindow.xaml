@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:InternetSpeedMeter.Controls"
         Title="Internet Speed Meter"
         Height="38"
-        Width="150"
+        Width="140"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -46,7 +46,7 @@
 
     <!-- Transparent Container with Windows 11 Taskbar Hover Effect & Click to Open Settings -->
     <Border x:Name="MainBadge"
-            Padding="12,2,20,2"
+            Padding="8,2,16,2"
             Cursor="Hand"
             ToolTipService.InitialShowDelay="400"
             ToolTipService.BetweenShowDelay="100"

@@ -21,3 +21,4 @@ dist/
 # Logs and runtime local configs
 *.log
 meter_pos.json
+*_wpftmp.csproj
